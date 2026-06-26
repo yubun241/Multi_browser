@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MULTI VIEW — 藤井工藝</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #4af0c4;
+    --accent-dim: rgba(74,240,196,0.15);
+    --accent-glow: rgba(74,240,196,0.4);
+    --text: #c8ccd8;
+    --text-dim: #555570;
+    --bar-h: 52px;
+    --panel-gap: 6px;
+    --radius: 6px;
+    --font-ui: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    height: var(--bar-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 14px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  #logo {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--accent);
+    text-transform: uppercase;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .mode-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    padding: 5px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .mode-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .mode-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  #spacer { flex: 1; }
+
+  #status {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── GRID ── */
+  #grid {
+    flex: 1;
+    display: grid;
+    gap: var(--panel-gap);
+    padding: var(--panel-gap);
+    overflow: hidden;
+    transition: grid-template-columns 0.25s ease, grid-template-rows 0.25s ease;
+  }
+
+  #grid.mode-4 {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  #grid.mode-2 {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  /* panels 3 & 4 hidden in 2-pane mode */
+  #grid.mode-2 .panel:nth-child(3),
+  #grid.mode-2 .panel:nth-child(4) {
+    display: none;
+  }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .panel:focus-within { border-color: var(--accent); }
+
+  .panel-bar {
+    height: 38px;
+    background: #0d0d14;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+
+  .panel-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    width: 20px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .url-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    padding: 4px 8px;
+    outline: none;
+    transition: border-color 0.15s;
+    min-width: 0;
+  }
+  .url-input:focus { border-color: var(--accent); }
+  .url-input::placeholder { color: var(--text-dim); }
+
+  .go-btn, .reload-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--font-ui);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.12s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .go-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+  .reload-btn:hover { border-color: #f0a44a; color: #f0a44a; }
+
+  .panel-frame {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #fff;
+  }
+
+  /* placeholder shown when no URL loaded */
+  .placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text-dim);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    pointer-events: none;
+    user-select: none;
+  }
+  .placeholder svg { opacity: 0.18; }
+  .placeholder.hidden { display: none; }
+
+  /* error notice */
+  .error-notice {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--surface);
+    color: #f06060;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 20px;
+  }
+  .error-notice.show { display: flex; }
+  .error-notice small { color: var(--text-dim); font-size: 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span id="logo">⬡ MULTI VIEW</span>
+  <button class="mode-btn" id="btn2" onclick="setMode(2)">２面</button>
+  <button class="mode-btn active" id="btn4" onclick="setMode(4)">４面</button>
+  <span id="spacer"></span>
+  <span id="status">FUJII KOGEI</span>
+</div>
+
+<div id="grid" class="mode-4">
+
+  <!-- Panel A -->
+  <div class="panel" id="p1">
+    <div class="panel-bar">
+      <span class="panel-label">A</span>
+      <input class="url-input" id="url1" type="text" placeholder="https://example.com" onkeydown="onKey(event,1)">
+      <button class="go-btn" onclick="loadPanel(1)">GO</button>
+      <button class="reload-btn" onclick="reloadPanel(1)">↺</button>
+    </div>
+    <div class="panel-frame" id="frame1">
+      <div class="placeholder" id="ph1">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+        URL を入力して GO
+      </div>
+      <div class="error-notice" id="err1">
+        <span>⚠ 表示できません</span>
+        <small>このサイトはiframe埋め込みを<br>許可していない可能性があります。</small>
+      </div>
+      <iframe id="iframe1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" onload="onLoad(1)" onerror="onErr(1)"></iframe>
+    </div>
+  </div>
+
+  <!-- Panel B -->
+  <div class="panel" id="p2">
+    <div class="panel-bar">
+      <span class="panel-label">B</span>
+      <input class="url-input" id="url2" type="text" placeholder="https://example.com" onkeydown="onKey(event,2)">
+      <button class="go-btn" onclick="loadPanel(2)">GO</button>
+      <button class="reload-btn" onclick="reloadPanel(2)">↺</button>
+    </div>
+    <div class="panel-frame" id="frame2">
+      <div class="placeholder" id="ph2">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+        URL を入力して GO
+      </div>
+      <div class="error-notice" id="err2">
+        <span>⚠ 表示できません</span>
+        <small>このサイトはiframe埋め込みを<br>許可していない可能性があります。</small>
+      </div>
+      <iframe id="iframe2" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" onload="onLoad(2)" onerror="onErr(2)"></iframe>
+    </div>
+  </div>
+
+  <!-- Panel C -->
+  <div class="panel" id="p3">
+    <div class="panel-bar">
+      <span class="panel-label">C</span>
+      <input class="url-input" id="url3" type="text" placeholder="https://example.com" onkeydown="onKey(event,3)">
+      <button class="go-btn" onclick="loadPanel(3)">GO</button>
+      <button class="reload-btn" onclick="reloadPanel(3)">↺</button>
+    </div>
+    <div class="panel-frame" id="frame3">
+      <div class="placeholder" id="ph3">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+        URL を入力して GO
+      </div>
+      <div class="error-notice" id="err3">
+        <span>⚠ 表示できません</span>
+        <small>このサイトはiframe埋め込みを<br>許可していない可能性があります。</small>
+      </div>
+      <iframe id="iframe3" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" onload="onLoad(3)" onerror="onErr(3)"></iframe>
+    </div>
+  </div>
+
+  <!-- Panel D -->
+  <div class="panel" id="p4">
+    <div class="panel-bar">
+      <span class="panel-label">D</span>
+      <input class="url-input" id="url4" type="text" placeholder="https://example.com" onkeydown="onKey(event,4)">
+      <button class="go-btn" onclick="loadPanel(4)">GO</button>
+      <button class="reload-btn" onclick="reloadPanel(4)">↺</button>
+    </div>
+    <div class="panel-frame" id="frame4">
+      <div class="placeholder" id="ph4">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+        URL を入力して GO
+      </div>
+      <div class="error-notice" id="err4">
+        <span>⚠ 表示できません</span>
+        <small>このサイトはiframe埋め込みを<br>許可していない可能性があります。</small>
+      </div>
+      <iframe id="iframe4" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" onload="onLoad(4)" onerror="onErr(4)"></iframe>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function setMode(n) {
+    const grid = document.getElementById('grid');
+    grid.className = 'mode-' + n;
+    document.getElementById('btn2').classList.toggle('active', n === 2);
+    document.getElementById('btn4').classList.toggle('active', n === 4);
+  }
+
+  function normalizeUrl(url) {
+    url = url.trim();
+    if (!url) return '';
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    return url;
+  }
+
+  function loadPanel(n) {
+    const input = document.getElementById('url' + n);
+    const url = normalizeUrl(input.value);
+    if (!url) return;
+    input.value = url;
+
+    const iframe = document.getElementById('iframe' + n);
+    const ph = document.getElementById('ph' + n);
+    const err = document.getElementById('err' + n);
+
+    ph.classList.add('hidden');
+    err.classList.remove('show');
+    iframe.src = url;
+  }
+
+  function reloadPanel(n) {
+    const iframe = document.getElementById('iframe' + n);
+    if (iframe.src && iframe.src !== window.location.href) {
+      iframe.src = iframe.src;
+    }
+  }
+
+  function onKey(e, n) {
+    if (e.key === 'Enter') loadPanel(n);
+  }
+
+  function onLoad(n) {
+    // iframeがロードされたらエラー表示を消す
+    // ※ X-Frame-Options ブロックはloadイベントが発火しないケースもあるため
+    // タイムアウトで空白チェック
+    const iframe = document.getElementById('iframe' + n);
+    setTimeout(() => {
+      try {
+        const doc = iframe.contentDocument;
+        if (doc && doc.body && doc.body.innerHTML === '') {
+          document.getElementById('err' + n).classList.add('show');
+        }
+      } catch(e) {
+        // cross-origin: アクセス不可＝読み込まれてはいる（正常）
+      }
+    }, 1500);
+  }
+
+  function onErr(n) {
+    document.getElementById('err' + n).classList.add('show');
+  }
+</script>
+</body>
+</html>
